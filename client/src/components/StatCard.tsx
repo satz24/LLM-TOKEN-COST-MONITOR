@@ -8,24 +8,23 @@ interface StatCardProps {
   icon: ReactNode;
   description?: string;
   className?: string;
-  trend?: "up" | "down" | "neutral";
 }
 
-export function StatCard({ title, value, icon, description, className, trend }: StatCardProps) {
+export function StatCard({ title, value, icon, description, className }: StatCardProps) {
   return (
-    <Card className={cn("overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-all duration-300", className)}>
+    <Card className={cn("overflow-hidden border-white/5 bg-black/40 backdrop-blur-md transition-all duration-300 hover:border-white/10 group", className)}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground font-display">
+        <CardTitle className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest">
           {title}
         </CardTitle>
-        <div className="text-primary/80 bg-primary/10 p-2 rounded-lg">
+        <div className="text-cyan-400/60 group-hover:text-cyan-400 transition-colors">
           {icon}
         </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold tracking-tight text-foreground">{value}</div>
+        <div className="text-2xl font-bold font-mono text-white tracking-tighter">{value}</div>
         {description && (
-          <p className="text-xs text-muted-foreground mt-1 font-medium">
+          <p className="text-[10px] font-mono text-zinc-600 mt-1 uppercase tracking-tighter">
             {description}
           </p>
         )}

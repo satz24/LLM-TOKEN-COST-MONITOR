@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,44 +7,40 @@
 :root {
   --font-display: 'Space Grotesk', sans-serif;
   --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 
-  /* Modern Professional Tech Palette */
-  /* Primary: Deep Indigo/Violet */
-  --primary: 255 85% 60%;
-  --primary-foreground: 210 40% 98%;
+  /* Cyberpunk / Tech Palette */
+  --background: 240 10% 3.9%;
+  --foreground: 0 0% 98%;
+  
+  --card: 240 10% 3.9%;
+  --card-foreground: 0 0% 98%;
+  --card-border: 240 3.7% 15.9%;
+  
+  --popover: 240 10% 3.9%;
+  --popover-foreground: 0 0% 98%;
+  --popover-border: 240 3.7% 15.9%;
 
-  /* Background: Very light gray/blue tint */
-  --background: 210 40% 98%;
-  --foreground: 222 47% 11%;
-
-  /* Card: White with subtle tint */
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-
-  /* Secondary: Soft Slate */
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222 47% 11.2%;
-
-  /* Muted: Gray */
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-
-  /* Accent: Vibrant Purple for highlights */
-  --accent: 262 80% 95%;
-  --accent-foreground: 262 83% 58%;
-
-  /* Destructive: Soft Red */
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-
-  /* Border */
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 255 85% 60%;
-
-  --radius: 0.75rem;
+  --primary: 199 89% 48%;
+  --primary-foreground: 0 0% 100%;
+  
+  --secondary: 240 3.7% 15.9%;
+  --secondary-foreground: 0 0% 98%;
+  
+  --muted: 240 3.7% 15.9%;
+  --muted-foreground: 240 5% 64.9%;
+  
+  --accent: 262 83% 58%;
+  --accent-foreground: 0 0% 98%;
+  
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 0 0% 98%;
+  
+  --border: 240 3.7% 15.9%;
+  --input: 240 3.7% 15.9%;
+  --ring: 199 89% 48%;
+  
+  --radius: 0.5rem;
 }
 
 @layer base {
@@ -54,13 +50,32 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-body);
+    background-image: 
+      radial-gradient(at 0% 0%, hsla(199, 89%, 48%, 0.15) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(262, 83%, 58%, 0.15) 0px, transparent 50%);
+    min-height: 100vh;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
+    @apply tracking-tight font-bold;
   }
 }
 
-/* Custom scrollbar for textareas */
+@layer utilities {
+  .tech-gradient-primary {
+    @apply bg-gradient-to-r from-cyan-500 to-blue-600;
+  }
+  .tech-gradient-accent {
+    @apply bg-gradient-to-r from-purple-500 to-pink-500;
+  }
+  .tech-card-glow {
+    @apply shadow-[0_0_20px_rgba(6,182,212,0.15)] border-cyan-500/20;
+  }
+  .glass-panel {
+    @apply bg-black/40 backdrop-blur-md border border-white/10;
+  }
+}
+
 textarea::-webkit-scrollbar {
   width: 8px;
 }
@@ -68,5 +83,5 @@ textarea::-webkit-scrollbar-track {
   @apply bg-secondary/50 rounded-r-lg;
 }
 textarea::-webkit-scrollbar-thumb {
-  @apply bg-muted-foreground/30 rounded-full hover:bg-muted-foreground/50 transition-colors;
+  @apply bg-primary/30 rounded-full hover:bg-primary/50 transition-colors;
 }
