@@ -1,37 +1,50 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { AnalyzeResponse, Stats } from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // We only need simple atomic updates for this app
+  updateStats(newTokens: number, newCost: number): Promise<AnalyzeResponse>;
+  getStats(): Promise<AnalyzeResponse>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private stats: Stats;
+  private readonly BUDGET_LIMIT = 1.00;
 
   constructor() {
-    this.users = new Map();
+    this.stats = {
+      id: 1,
+      totalTokens: 0,
+      totalCost: 0,
+      requestCount: 0
+    };
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getStats(): Promise<AnalyzeResponse> {
+    return {
+      tokens: 0,
+      cost: 0,
+      totalTokens: this.stats.totalTokens || 0,
+      totalCost: this.stats.totalCost || 0,
+      requestCount: this.stats.requestCount || 0,
+      budgetExceeded: (this.stats.totalCost || 0) > this.BUDGET_LIMIT,
+      budgetLimit: this.BUDGET_LIMIT
+    };
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
+  async updateStats(newTokens: number, newCost: number): Promise<AnalyzeResponse> {
+    this.stats.totalTokens = (this.stats.totalTokens || 0) + newTokens;
+    this.stats.totalCost = (this.stats.totalCost || 0) + newCost;
+    this.stats.requestCount = (this.stats.requestCount || 0) + 1;
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    return {
+      tokens: newTokens,
+      cost: newCost,
+      totalTokens: this.stats.totalTokens,
+      totalCost: this.stats.totalCost,
+      requestCount: this.stats.requestCount,
+      budgetExceeded: this.stats.totalCost > this.BUDGET_LIMIT,
+      budgetLimit: this.BUDGET_LIMIT
+    };
   }
 }
 
