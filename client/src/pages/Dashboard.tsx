@@ -24,9 +24,14 @@ export default function Dashboard() {
   const analyzeMutation = useAnalyze();
   const [lastRequest, setLastRequest] = useState<{ tokens: number; cost: number } | null>(null);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, formState: { errors }, reset } = useForm<FormData>({
     resolver: zodResolver(formSchema),
   });
+
+  const handleReset = () => {
+    reset();
+    setLastRequest(null);
+  };
 
   const onSubmit = (data: FormData) => {
     analyzeMutation.mutate(data, {
@@ -130,7 +135,7 @@ export default function Dashboard() {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
                     <div className="space-y-1">
                       <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-tighter">
                         Pricing Tier: GPT-3.5_TURBO_EQUIVALENT
@@ -139,23 +144,33 @@ export default function Dashboard() {
                         Rate: $0.002 / 1000u
                       </p>
                     </div>
-                    <Button
-                      type="submit"
-                      disabled={analyzeMutation.isPending}
-                      className="tech-gradient-primary border-0 px-10 h-12 rounded-lg text-sm font-bold text-white shadow-xl shadow-cyan-500/20 hover:shadow-cyan-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300"
-                    >
-                      {analyzeMutation.isPending ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                          PROCESSING...
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2 uppercase tracking-widest">
-                          Execute Analysis
-                          <Activity className="w-4 h-4" />
-                        </div>
-                      )}
-                    </Button>
+                    <div className="flex items-center gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleReset}
+                        className="border-white/10 hover:bg-white/5 px-6 h-12 rounded-lg text-[10px] font-mono uppercase tracking-widest text-zinc-400"
+                      >
+                        Reset Buffer
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={analyzeMutation.isPending}
+                        className="tech-gradient-primary border-0 px-10 h-12 rounded-lg text-sm font-bold text-white shadow-xl shadow-cyan-500/20 hover:shadow-cyan-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300"
+                      >
+                        {analyzeMutation.isPending ? (
+                          <div className="flex items-center gap-2">
+                            <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                            PROCESSING...
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 uppercase tracking-widest">
+                            Execute Analysis
+                            <Activity className="w-4 h-4" />
+                          </div>
+                        )}
+                      </Button>
+                    </div>
                   </div>
                 </form>
               </CardContent>
