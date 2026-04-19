@@ -31,7 +31,8 @@ export async function setupVite(server: Server, app: Express) {
 
   app.use(vite.middlewares);
 
-  app.use("/{*path}", async (req, res, next) => {
+  // Only handle browser page navigations; never intercept API POST/PUT/etc.
+  app.get("/{*path}", async (req, res, next) => {
     const url = req.originalUrl;
 
     try {

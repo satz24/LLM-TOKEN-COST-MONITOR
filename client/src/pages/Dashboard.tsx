@@ -2,18 +2,26 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useStats, useAnalyze } from "@/hooks/use-analyze";
+import { useStats, useAnalyze, useResetStats } from "@/hooks/use-analyze";
 import { StatCard } from "@/components/StatCard";
 import { BudgetProgress } from "@/components/BudgetProgress";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Coins, FileText, BarChart3, Calculator, Sparkles, Terminal, Activity, Zap } from "lucide-react";
+import { Coins, FileText, BarChart3, Sparkles, Terminal, Activity, Zap } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import {
+  OPENAI_INPUT_PRICE_PER_1K,
+  OPENAI_MODELS,
+  OPENAI_OUTPUT_PRICE_PER_1K,
+} from "@shared/openai";
 
 const formSchema = z.object({
   text: z.string().min(1, "Please enter some text to analyze"),
+  model: z.enum(OPENAI_MODELS),
+  useLive: z.boolean(),
+  maxOutputTokens: z.coerce.number().int().min(1).max(1024),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -22,15 +30,56 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { data: stats, isLoading: isLoadingStats } = useStats();
   const analyzeMutation = useAnalyze();
-  const [lastRequest, setLastRequest] = useState<{ tokens: number; cost: number } | null>(null);
+  const resetStatsMutation = useResetStats();
+  const [lastRequest, setLastRequest] = useState<{
+    tokens: number;
+    cost: number;
+    inputTokens: number;
+    outputTokens: number;
+    inputCost: number;
+    outputCost: number;
+    mode: "estimated" | "live";
+  } | null>(null);
 
-  const { register, handleSubmit, formState: { errors }, reset } = useForm<FormData>({
+  const { register, handleSubmit, watch, formState: { errors }, reset } = useForm<FormData>({
     resolver: zodResolver(formSchema),
+    defaultValues: {
+      model: "gpt-4o-mini",
+      useLive: false,
+      maxOutputTokens: 120,
+    },
   });
+  const selectedModel = watch("model") || "gpt-4o-mini";
+  const useLive = watch("useLive");
+  const maxOutputTokens = watch("maxOutputTokens");
 
   const handleReset = () => {
-    reset();
+    reset({
+      text: "",
+      model: selectedModel,
+      useLive: useLive ?? false,
+      maxOutputTokens: maxOutputTokens ?? 120,
+    });
     setLastRequest(null);
+  };
+
+  const handleResetAll = () => {
+    resetStatsMutation.mutate(undefined, {
+      onSuccess: () => {
+        handleReset();
+        toast({
+          title: "Reset Complete",
+          description: "All stats cleared. Starting fresh.",
+        });
+      },
+      onError: (error) => {
+        toast({
+          title: "Reset Failed",
+          description: error.message,
+          variant: "destructive",
+        });
+      },
+    });
   };
 
   const onSubmit = (data: FormData) => {
@@ -39,10 +88,15 @@ export default function Dashboard() {
         setLastRequest({
           tokens: result.tokens,
           cost: result.cost,
+          inputTokens: result.inputTokens,
+          outputTokens: result.outputTokens,
+          inputCost: result.inputCost,
+          outputCost: result.outputCost,
+          mode: result.mode,
         });
         toast({
           title: "Analysis Complete",
-          description: `Processed ${result.tokens} tokens for $${result.cost.toFixed(5)}`,
+          description: `${result.mode === "live" ? "Live usage" : "Estimated usage"}: ${result.tokens} tokens for $${result.cost.toFixed(5)}`,
         });
       },
       onError: (error) => {
@@ -122,6 +176,32 @@ export default function Dashboard() {
               <CardContent>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                   <div className="space-y-2 relative">
+                    <select
+                      {...register("model")}
+                      className="w-full h-11 rounded-lg bg-black/40 border border-white/10 px-3 text-xs font-mono text-zinc-300 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 outline-none"
+                    >
+                      {OPENAI_MODELS.map((model) => (
+                        <option key={model} value={model}>
+                          {model}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="flex items-center gap-2 text-xs font-mono text-zinc-400">
+                      <input
+                        type="checkbox"
+                        {...register("useLive")}
+                        className="accent-cyan-500"
+                      />
+                      Use live provider API usage when key is configured
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1024}
+                      {...register("maxOutputTokens")}
+                      className="w-full h-11 rounded-lg bg-black/40 border border-white/10 px-3 text-xs font-mono text-zinc-300 focus:border-cyan-500/50 focus:ring-2 focus:ring-cyan-500/10 outline-none"
+                      placeholder="Max output tokens (for live mode)"
+                    />
                     <Textarea
                       {...register("text")}
                       placeholder="root@tokenmonitor:~# paste input data here..."
@@ -138,20 +218,21 @@ export default function Dashboard() {
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
                     <div className="space-y-1">
                       <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-tighter">
-                        Pricing Tier: GPT-3.5_TURBO_EQUIVALENT
+                        Pricing Tier: {selectedModel}
                       </p>
                       <p className="text-[10px] font-mono text-cyan-500/40 uppercase tracking-tighter">
-                        Rate: $0.002 / 1000u
+                        Input: ${OPENAI_INPUT_PRICE_PER_1K[selectedModel].toFixed(5)} / 1k, Output: ${OPENAI_OUTPUT_PRICE_PER_1K[selectedModel].toFixed(5)} / 1k
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
                       <Button
                         type="button"
                         variant="outline"
-                        onClick={handleReset}
-                        className="border-white/10 hover:bg-white/5 px-6 h-12 rounded-lg text-[10px] font-mono uppercase tracking-widest text-zinc-400"
+                        onClick={handleResetAll}
+                        disabled={resetStatsMutation.isPending}
+                        className="border-red-500/30 text-red-300 hover:bg-red-500/10 hover:text-red-200 px-6 h-12 rounded-lg text-[10px] font-mono uppercase tracking-widest"
                       >
-                        Reset Buffer
+                        {resetStatsMutation.isPending ? "Resetting..." : "Reset"}
                       </Button>
                       <Button
                         type="submit"
@@ -193,12 +274,18 @@ export default function Dashboard() {
                           <p className="text-4xl font-bold font-mono text-white tracking-tighter">
                             {lastRequest.tokens.toLocaleString()}
                           </p>
+                          <p className="text-[10px] font-mono text-zinc-500 mt-2 uppercase tracking-widest">
+                            In {lastRequest.inputTokens} / Out {lastRequest.outputTokens} ({lastRequest.mode})
+                          </p>
                         </div>
                         <div className="w-px bg-white/5 hidden sm:block" />
                         <div className="flex-1">
                           <p className="text-[10px] font-mono text-purple-400/60 uppercase tracking-widest mb-1">Delta Cost</p>
                           <p className="text-4xl font-bold font-mono text-white tracking-tighter">
                             ${lastRequest.cost.toFixed(5)}
+                          </p>
+                          <p className="text-[10px] font-mono text-zinc-500 mt-2 uppercase tracking-widest">
+                            In ${lastRequest.inputCost.toFixed(5)} / Out ${lastRequest.outputCost.toFixed(5)}
                           </p>
                         </div>
                       </div>
@@ -266,23 +353,6 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            {/* Tech Advisory */}
-            <div className="rounded-xl glass-panel p-5 relative overflow-hidden">
-              <div className="absolute inset-0 bg-cyan-500/5 pointer-events-none" />
-              <div className="flex items-start gap-4 relative">
-                <div className="p-2 bg-cyan-500/10 rounded-lg shrink-0 border border-cyan-500/20">
-                  <Calculator className="w-5 h-5 text-cyan-400" />
-                </div>
-                <div className="space-y-2">
-                  <p className="text-sm font-bold text-white uppercase tracking-wider font-display">Algorithmic Basis</p>
-                  <p className="text-xs text-zinc-500 leading-relaxed font-mono">
-                    System utilizes a 1:1 word-to-token ratio for estimation latency reduction.
-                    <br />
-                    <span className="text-cyan-500/50">Calculation matrix: [W] / 1000 * 0.002 = [C]</span>
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </main>

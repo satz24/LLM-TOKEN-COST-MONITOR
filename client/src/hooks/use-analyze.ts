@@ -42,3 +42,28 @@ export function useAnalyze() {
     },
   });
 }
+
+export function useResetStats() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const res = await fetch(api.stats.reset.path, {
+        method: api.stats.reset.method,
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to reset stats");
+      }
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error("Reset endpoint returned an invalid response");
+      }
+
+      return api.stats.reset.responses[200].parse(await res.json());
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData([api.stats.get.path], data);
+    },
+  });
+}

@@ -34,6 +34,13 @@ export const api = {
         200: analyzeResponseSchema,
       },
     },
+    reset: {
+      method: 'POST' as const,
+      path: '/api/stats/reset',
+      responses: {
+        200: analyzeResponseSchema,
+      },
+    },
   }
 };
 
